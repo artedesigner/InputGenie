@@ -23,8 +23,7 @@ ui_scale = "normal"
 # "gray" (the icons of the app colours Blue, Graphite and Gray), "chalk"
 # (Chalk) or "night" (Night). Choosing an app colour sets it to the colour's
 # own unless it is "chalk" or "night". Any other name, such as 1.1.0's
-# "prism", reads as "openlogi"; InputGenie 1.1.2 reads "blue", "graphite"
-# and "gray" that way too.
+# "prism", reads as "openlogi".
 app_icon = "openlogi"
 
 [devices."receiver:aabbccdd:slot:1"]
@@ -132,6 +131,7 @@ hires_wheel = false
 dpi = 800
 
 # Global function-key remapping, independent of a device.
+# Has no effect on macOS.
 [keyboard.bindings]
 f1 = "MissionControl"
 "shift+command+f5" = "ShowDesktop"

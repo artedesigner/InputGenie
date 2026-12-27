@@ -9,13 +9,12 @@ elsewhere under a license of its own: the HID++ protocol crate is a fork of
 hidpp by Lukas Schulte Pelkum, under the BSD Zero Clause License (0BSD).
 
 OpenLogi's name, logo and design assets belong to the OpenLogi project and
-are not part of InputGenie. InputGenie carries its own name, icon and device
-images.
+are not part of InputGenie. InputGenie carries its own name and icon.
 
 The macOS app embeds Sparkle (https://sparkle-project.org), MIT-licensed; its
 license travels inside the app at
 Contents/Frameworks/Sparkle.framework/Resources/LICENSE. The license,
-copyright and NOTICE texts of everything the app ships — InputGenie, the
+copyright and NOTICE texts of the software the app ships — InputGenie, the
 Figtree typeface, Sparkle and every third-party Rust crate compiled into it —
 are in the app at Contents/Resources/LICENSES.txt; Settings › About opens
 them.

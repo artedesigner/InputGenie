@@ -5,6 +5,7 @@ The `inputgenie` command-line tool. For install and configuration, see the
 
 ```sh
 inputgenie list                 # paired devices: slot, codename, kind, online, battery
+inputgenie list --show-ids      # the same, with serial numbers and device ids
 inputgenie diag features        # dump every HID++ feature the active device reports
 inputgenie diag controls        # dump reprogrammable controls and capability flags
 inputgenie diag dpi             # read → write → read-back → restore DPI (smoke test)
@@ -13,8 +14,35 @@ inputgenie diag smartshift      # toggle SmartShift and restore (smoke test)
 inputgenie diag lighting ff0000 # solid colour for a wired RGB keyboard (any RRGGBB hex)
 ```
 
-Running `inputgenie` with no subcommand defaults to `list`. Set
-`OPENLOGI_LOG=debug` for verbose tracing in the CLI, GUI, or agent.
+Running `inputgenie` with no subcommand defaults to `list`.
+`OPENLOGI_LOG=debug` in your shell makes the command line log in detail, to
+stderr. The app and the agent do not see it, as macOS starts them without your
+shell's variables: for them, switch on Settings › Diagnostics › Detailed log.
+
+`inputgenie list` writes what is connected to stdout, and what there is to say
+about the list to stderr. If it finds nothing (status 3), the message that says
+so and its notes go to stdout, in place of the list. The exit status says what
+the list is worth:
+
+| Status | Meaning |
+| --- | --- |
+| 0 | What is connected is listed |
+| 1 | The command failed: the search for devices does not work, or, without an agent, the app the command runs in may not read HID devices |
+| 2 | The command line could not be read, as with every command |
+| 3 | The search is complete and found no device and no webcam; the notes name what can hide one |
+| 4 | The agent has not finished its first search after eight seconds: more may be connected than is listed |
+
+Webcams are listed however the search for receivers, mice and keyboards went.
+Litra lights are never in the list: `inputgenie light list` shows those.
+
+The list leaves serial numbers, unit IDs, receiver IDs and camera IDs out.
+`inputgenie list --show-ids` shows them: remove them before you share the
+output.
+
+When no agent answers, `list` reads the devices itself. What counts then is
+whether the app the command runs in, Terminal for example, has Input
+Monitoring, not `inputgenie`. `list` only checks that and says what is missing;
+the `diag` commands have macOS ask you.
 
 `inputgenie diag pointer-speed` temporarily changes the selected device's pointer scaling. The command attempts to restore and verify the original scaling even when the test write fails. `--device NAME` selects a device; `--target RAW` sets the temporary 8.8 fixed-point value (`256` is 1×). By default, the command halves the current value, or doubles it when the raw value is `1`. Firmware may accept extreme values without clipping. A restoration error means the original speed could not be confirmed.
 
@@ -26,10 +54,20 @@ opens hardware directly, starts the agent, or falls back to diagnostic commands.
 Start InputGenie normally before using it. Existing human-readable commands are
 unchanged.
 
-The agent runs from login while "Launch at login" is on. Without it, the
-agent starts only when you open InputGenie, and after "Quit InputGenie" in the
-menu bar it does not run: `inputgenie api` then answers `agent_unavailable`,
-and there is no battery notice either.
+The agent runs from login while "Launch at login" is on. Without it, macOS
+still starts the agent at login, but it rests, and ends after a minute unless
+you open InputGenie. While it rests, `inputgenie api status` reports the
+inventory as `scanning` without getting any further, and device operations
+answer `inventory_not_ready`; once it has ended, `inputgenie api` answers
+`agent_unavailable`. Your button assignments and the battery notice work only
+once you have opened InputGenie. After "Quit InputGenie Completely" in the
+menu bar icon's menu no agent runs until you open InputGenie or log in again.
+
+The message of `agent_unavailable` names the socket the command tried. A shell
+that sets `XDG_CONFIG_HOME` or `XDG_RUNTIME_DIR` can lead the command to
+another socket than the app's agent listens at, because macOS starts the app
+without your shell's variables. The message then names those variables and the
+agent's socket: run the command without them.
 
 ```sh
 inputgenie api status
@@ -84,8 +122,9 @@ stdout cannot provide a JSON envelope.
 
 `inventory` is `scanning`, `ready`, or `unavailable`. Only `ready` with an empty
 device array means enumeration completed and found no peripherals. Device
-operations are refused until inventory is ready. Status queries do not arm a
-dormant agent's input stack; opening the desktop app follows the normal lifecycle.
+operations are refused with `inventory_not_ready` until inventory is ready. An
+agent that rests because "Launch at login" is off stays at `scanning`: queries
+do not wake it, only opening InputGenie does.
 
 Device IDs are opaque current-route identifiers, not persistent physical-device
 keys. Refresh them after reconnects or updates; do not construct IDs, parse them,
@@ -116,12 +155,13 @@ reconnect, wake, or later configuration changes; firmware may retain some values
 
 Add `--save` to an explicit DPI, SmartShift, Fn-lock, or report-rate change to save the verified
 setting and request an agent config reload. Success returns `persistence: "saved"`.
+An open InputGenie window takes the saved value over; no restart is needed.
 The device must have a probed physical identity. Existing legacy configuration
 entries are respected; CLI route IDs are never used directly as config keys.
 Saving edits only the selected setting, preserving unrelated preferences and
-comments. A per-link override of that setting is refused with `link_override`
-rather than silently saving a default that the override would supersede.
-There is no profile-switch API yet.
+comments. Saving a DPI or SmartShift value with `--save` removes all per-link
+overrides of that setting for the device. The saved device-level value then
+applies on every connection. There is no profile-switch API yet.
 
 `os-layout` changes an agent setting rather than the device, so it requires
 both `--set` and `--save`; without `--save` it fails with `invalid_value`. The
@@ -158,8 +198,8 @@ not write this computer's name or OS onto the current channel when it starts.
 
 Hardware writes, file persistence, and reload are separate steps, not an atomic
 transaction. The config revision is checked under a writer lock; concurrent edits
-are not overwritten. A lock conflict is reported immediately, without waiting.
-The persistent `config.toml.lock` sidecar must not be deleted while writers run.
+are not overwritten. A lock conflict is reported after a moment. The persistent
+`config.toml.lock` sidecar must not be deleted while writers run.
 External editors that do not honor this lock can still race with a save.
 
 If saving fails after verified hardware readback, the JSON error includes
@@ -186,12 +226,15 @@ A timeout, disconnect, or readback error after a write means its outcome may
 be uncertain: read the setting again rather than blindly retrying the write.
 
 Stable error codes: `agent_unavailable`, `handshake_failed`, `version_mismatch`,
-`timeout`, `disconnected`, `inventory_not_ready`, `device_not_found`,
-`device_offline`, `ambiguous_device`, `unsupported_feature`, `invalid_value`,
-`readback_mismatch`, `device_error`, `identity_unavailable`, `link_override`,
+`timeout`, `disconnected`, `permission_denied`, `inventory_not_ready`,
+`device_not_found`, `device_offline`, `ambiguous_device`, `unsupported_feature`,
+`invalid_value`, `readback_mismatch`, `device_error`, `identity_unavailable`,
 `config_error`, `config_conflict`, `config_busy`, `config_save_failed`,
-`config_reload_failed`, and `config_reload_unknown`. A protocol mismatch requires matching
-InputGenie CLI and agent builds; it never triggers direct-hardware fallback.
+`config_reload_failed`, and `config_reload_unknown`. A protocol mismatch
+requires matching InputGenie CLI and agent builds; it never triggers
+direct-hardware fallback. `permission_denied` means that the agent is there and
+does not let the command line make this call; no command described here gets it
+today.
 
 ## Battery notice
 
