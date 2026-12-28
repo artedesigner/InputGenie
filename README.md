@@ -199,9 +199,7 @@ permissions again because InputGenie is a different app.
 
 - Settings: `~/.config/inputgenie/config.toml`
   ([reference](docs/CONFIGURATION.md)); the battery notice's switch and the
-  app colour live beside it in `~/.config/inputgenie/settings.toml`. Going
-  back to InputGenie 1.2.1 keeps every setting
-  ([details](docs/CONFIGURATION.md#app-colour-and-app-icon))
+  app colour live beside it in `~/.config/inputgenie/settings.toml`.
 - Script, text and workflow actions run only after you have confirmed them in
   the app ([details](docs/CONFIGURATION.md#script-text-and-workflow-actions))
 - Logs: `~/.local/state/inputgenie/` — one file per part and day, a new one

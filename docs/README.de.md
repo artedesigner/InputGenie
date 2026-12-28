@@ -204,9 +204,7 @@ App ist.
 
 - Einstellungen: `~/.config/inputgenie/config.toml`
   ([Referenz, englisch](CONFIGURATION.md)); der Schalter der Akku-Meldung und
-  die App-Farbe liegen daneben in `~/.config/inputgenie/settings.toml`. Ein
-  Wechsel zurück auf InputGenie 1.2.1 behält alle Einstellungen
-  ([Einzelheiten, englisch](CONFIGURATION.md#app-colour-and-app-icon))
+  die App-Farbe liegen daneben in `~/.config/inputgenie/settings.toml`.
 - Skript-, Text- und Workflow-Aktionen laufen erst, wenn Sie sie in der App
   bestätigt haben
   ([Einzelheiten, englisch](CONFIGURATION.md#script-text-and-workflow-actions))
